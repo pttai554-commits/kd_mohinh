@@ -1,0 +1,79 @@
+{
+  "moHinh": {
+    "diemBan": [
+      "Tại nhà",
+      "Tại chợ"
+    ],
+    "giaLonHoiKg": 60000,
+    "gioLam": "02:00-11:00",
+    "luongNgay": 200000,
+    "phatMuonMoiPhut": 5000,
+    "soLonMoiNgay": "3-4",
+    "tiLeRaThit": 0.7,
+    "quanLyDuLieu": "Lưu chung nhiều năm trong localStorage thitlon_db_v2, lọc/báo cáo/sao lưu theo từng năm"
+  },
+  "nhanVien": [
+    {
+      "id": "NV01",
+      "ten": "Hùng",
+      "viec": "Quản lý + lấy hàng / mổ thịt"
+    },
+    {
+      "id": "NV02",
+      "ten": "Đức",
+      "viec": "Pha lóc thịt"
+    },
+    {
+      "id": "NV03",
+      "ten": "Lan",
+      "viec": "Bán tại chợ"
+    },
+    {
+      "id": "NV04",
+      "ten": "Mai",
+      "viec": "Bán tại nhà + giao hàng"
+    }
+  ],
+  "sanPham": [
+    {
+      "donVi": "kg",
+      "gia": 165000,
+      "ten": "Thịt ba chỉ"
+    },
+    {
+      "donVi": "kg",
+      "gia": 145000,
+      "ten": "Thịt nạc vai"
+    },
+    {
+      "donVi": "kg",
+      "gia": 135000,
+      "ten": "Thịt mông"
+    },
+    {
+      "donVi": "kg",
+      "gia": 175000,
+      "ten": "Sườn non"
+    },
+    {
+      "donVi": "kg",
+      "gia": 140000,
+      "ten": "Thịt xay"
+    },
+    {
+      "donVi": "kg",
+      "gia": 120000,
+      "ten": "Chân giò"
+    }
+  ],
+  "thanhToan": {
+    "hinhThuc": [
+      "Tiền mặt",
+      "Chuyển khoản"
+    ],
+    "chuTaiKhoan": "PHUNG TAN TAI",
+    "soTaiKhoan": "0251009927007",
+    "nganHang": "Ngân hàng TMCP Bảo Việt",
+    "fileMaQR": "assets/ma-vietqr.png"
+  }
+}

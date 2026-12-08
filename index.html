@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mô Hình Kinh Doanh Thịt Lợn</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div>
+    <h1>🐷 Quầy Thịt Lợn Tươi</h1>
+    <p>Bán tại nhà + tại chợ · 02:00–11:00 · 3–4 con/ngày</p>
+  </div>
+  <div class="clock"><span id="clock">--:--:--</span><small id="todayLabel"></small></div>
+</header>
+
+<nav class="tabs" id="tabs">
+  <button data-tab="tongquan" class="active">Tổng quan</button>
+  <button data-tab="banhang">Bán hàng</button>
+  <button data-tab="nhaplon">Nhập lợn</button>
+  <button data-tab="nhanvien">Nhân viên</button>
+  <button data-tab="luong">Chấm công &amp; Lương</button>
+  <button data-tab="baocao">Báo cáo</button>
+  <button data-tab="thanhtoan">Thanh toán QR</button>
+  <button data-tab="dulieu">Dữ liệu các năm</button>
+</nav>
+
+<main>
+<!-- TỔNG QUAN -->
+<section id="tab-tongquan" class="panel active">
+  <div class="kpis">
+    <div class="kpi"><span>Doanh thu hôm nay</span><strong id="kpiToday">0đ</strong></div>
+    <div class="kpi"><span>Số khách hôm nay</span><strong id="kpiCustomers">0</strong></div>
+    <div class="kpi"><span>Kg thịt đã bán</span><strong id="kpiKg">0 kg</strong></div>
+    <div class="kpi"><span>Khách ở quầy TB</span><strong id="kpiMinutes">0 phút</strong></div>
+    <div class="kpi"><span>Doanh thu tháng</span><strong id="kpiMonth">0đ</strong></div>
+    <div class="kpi"><span>Doanh thu quý</span><strong id="kpiQuarter">0đ</strong></div>
+    <div class="kpi"><span>💵 Tiền mặt hôm nay</span><strong id="kpiCash">0đ</strong></div>
+    <div class="kpi"><span>🏦 Chuyển khoản hôm nay</span><strong id="kpiTransfer">0đ</strong></div>
+    <div class="kpi"><span>Doanh thu năm nay</span><strong id="kpiYear">0đ</strong></div>
+  </div>
+  <!-- ĐỒNG BỘ GOOGLE SHEET TỰ ĐỘNG -->
+  <div class="card sync-card">
+    <h2>🔄 Đồng bộ Google Sheet tự động</h2>
+    <p><span class="sync-dot warn" id="syncDot"></span> <strong id="syncStatus">Chưa kết nối Sheet — nhập URL Web App ở dưới rồi bấm Lưu.</strong></p>
+    <p class="hint">Bán 1 đơn là app tự gửi đơn đó + tổng doanh thu ngày đó lên Sheet, không cần xuất CSV nữa. Mất mạng thì đơn xếp hàng chờ, có mạng lại tự gửi nốt. Cần dựng cầu nối 1 lần (khoảng 10 phút) theo file <strong>HUONG-DAN-DONG-BO-TU-DONG.md</strong> trong ZIP này.</p>
+    <div class="sync-row">
+      <label style="flex:1;min-width:220px">URL Web App (Apps Script, kết thúc bằng /exec)
+        <input type="url" id="syncUrl" placeholder="https://script.google.com/macros/s/AKfy.../exec" autocomplete="off"></label>
+      <label class="sync-check"><input type="checkbox" id="syncAuto" checked> Tự động đồng bộ</label>
+    </div>
+    <div class="actions">
+      <button type="button" class="primary" id="btnSyncSave">💾 Lưu URL</button>
+      <button type="button" class="primary" id="btnSyncTest">🔗 Kiểm tra kết nối</button>
+      <button type="button" class="primary" id="btnSyncNow">⬆️ Đồng bộ ngay (đơn đang chờ)</button>
+      <button type="button" class="ghost" id="btnSyncToday">📅 Gửi lại đơn hôm nay</button>
+      <a class="ghost" href="https://docs.google.com/spreadsheets/d/1-ydy6XpKqlyhJojJN73k-lgsyzZgWP1ihfTdHRvhH00/edit?gid=0#gid=0" target="_blank" rel="noopener" style="align-self:center">Mở Sheet ↗</a>
+    </div>
+    <p class="hint">Đang chờ gửi: <strong id="syncPending">0</strong> mục · Lần đồng bộ gần nhất: <strong id="syncLast">—</strong><br><span id="syncError"></span></p>
+  </div>
+  <div class="grid2">
+    <div class="card"><h2>Doanh thu 14 ngày gần nhất</h2><canvas id="chart14" height="180"></canvas></div>
+    <div class="card"><h2>Mặt hàng bán chạy</h2><ul id="topProducts" class="list"></ul>
+      <h2>Theo điểm bán</h2><ul id="byChannel" class="list"></ul>
+      <h2>Theo hình thức thanh toán (toàn bộ)</h2><ul id="byPayment" class="list"></ul></div>
+  </div>
+  <!-- THẺ THANH TOÁN CHO KHÁCH -->
+  <div class="card paycard">
+    <div class="paycard-text">
+      <h2>💳 Thanh toán chuyển khoản — quét mã VietQR</h2>
+      <p>Khách có thể trả <strong>tiền mặt</strong> hoặc <strong>chuyển khoản</strong> bằng cách quét mã bên cạnh bằng app ngân hàng.</p>
+      <p><strong>Chủ tài khoản:</strong> PHUNG TAN TAI<br>
+      <strong>Số tài khoản:</strong> 0251009927007<br>
+      <strong>Ngân hàng:</strong> Ngân hàng TMCP Bảo Việt (BAOVIET Bank)</p>
+      <p class="hint">Đưa thẻ này cho khách xem khi khách chọn Chuyển khoản. Trong form Ghi đơn, chọn “Chuyển khoản” là mã QR tự hiện ra.</p>
+      <button type="button" class="primary" id="btnPrintQr">🖨️ In thẻ QR để dán tại quầy</button>
+    </div>
+    <img class="qrimg" src="assets/ma-vietqr.png" alt="Mã VietQR — PHUNG TAN TAI, 0251009927007, Ngân hàng TMCP Bảo Việt">
+  </div>
+  <div class="card"><h2>Mô hình thực tế</h2>
+    <p>4 nhân viên, mỗi người 1 việc — Hùng: quản lý + lấy hàng/mổ thịt ·
+    Đức: pha lóc · Lan: bán tại chợ · Mai: bán tại nhà + giao hàng.
+    Lương 200.000đ/ngày, ca 02:00–11:00, full ngày không ngày nghỉ cố định.
+    Nhập 3–4 con/ngày, lợn hơi ~60.000đ/kg, tỉ lệ ra thịt ~70%.</p>
+    <p><a id="sheetLink" href="https://docs.google.com/spreadsheets/d/1-ydy6XpKqlyhJojJN73k-lgsyzZgWP1ihfTdHRvhH00/edit?gid=0#gid=0" target="_blank" rel="noopener">Mở Google Sheet đi kèm ↗</a></p>
+  </div>
+</section>
+
+<!-- BÁN HÀNG -->
+<section id="tab-banhang" class="panel">
+  <form id="saleForm" class="card form">
+    <h2>Ghi đơn bán</h2>
+    <label>Điểm bán
+      <select id="fChannel"><option>Tại nhà</option><option>Tại chợ</option></select></label>
+    <label>Giờ khách vào <input type="time" id="fIn" required></label>
+    <label>Giờ khách ra <input type="time" id="fOut"></label>
+    <button type="button" id="btnOutNow" class="ghost">Khách ra (chốt giờ bây giờ)</button>
+    <label>Sản phẩm <select id="fProduct"></select></label>
+    <label>Số kg <input type="number" id="fKg" min="0.1" step="0.1" value="1" required></label>
+    <label>Đơn giá (đ/kg) <input type="number" id="fPrice" min="0" step="1000" required></label>
+    <label>Nhân viên bán <select id="fSeller"></select></label>
+    <label>Hình thức thanh toán
+      <select id="fPayment"><option>Tiền mặt</option><option>Chuyển khoản</option></select></label>
+    <div class="qrbox" id="qrBox" hidden>
+      <img src="assets/ma-vietqr.png" alt="Mã VietQR — PHUNG TAN TAI, 0251009927007, Ngân hàng TMCP Bảo Việt">
+      <p><strong>Khách quét mã VietQR để tự chuyển khoản</strong><br>
+      PHUNG TAN TAI · 0251009927007<br>Ngân hàng TMCP Bảo Việt (BAOVIET Bank)<br>
+      <span class="hint">Số tiền cần chuyển: <strong id="qrAmount">0đ</strong> — đúng bằng thành tiền của đơn này.</span></p>
+    </div>
+    <button type="submit" class="primary">+ Thêm đơn</button>
+  </form>
+  <div class="card"><h2>Đơn hôm nay</h2>
+    <div class="tablewrap"><table id="salesTable"><thead><tr>
+      <th>Vào</th><th>Ra</th><th>Ở quầy</th><th>Điểm bán</th><th>Sản phẩm</th>
+      <th>Kg</th><th>Thành tiền</th><th>Thanh toán</th><th>Người bán</th><th></th>
+    </tr></thead><tbody></tbody></table></div>
+  </div>
+</section>
+
+<!-- NHẬP LỢN -->
+<section id="tab-nhaplon" class="panel">
+  <form id="pigForm" class="card form">
+    <h2>Nhập lợn trong ngày</h2>
+    <label>Ngày <input type="date" id="pDate" required></label>
+    <label>Số con <input type="number" id="pCount" min="1" max="20" value="4" required></label>
+    <label>Tổng kg hơi <input type="number" id="pLiveKg" min="1" step="1" value="400" required></label>
+    <label>Giá hơi (đ/kg) <input type="number" id="pPrice" value="60000" step="500" required></label>
+    <p class="hint">Tỉ lệ ra thịt 70% · Thịt dự kiến: <strong id="pMeat">280 kg</strong> ·
+    Tiền nhập: <strong id="pCost">24.000.000đ</strong></p>
+    <button type="submit" class="primary">+ Lưu nhập lợn</button>
+  </form>
+  <div class="card"><h2>Lịch sử nhập</h2>
+    <div class="tablewrap"><table id="pigTable"><thead><tr>
+      <th>Ngày</th><th>Số con</th><th>Kg hơi</th><th>Giá/kg</th><th>Tiền nhập</th><th>Thịt dự kiến (70%)</th>
+    </tr></thead><tbody></tbody></table></div>
+  </div>
+</section>
+
+<!-- NHÂN VIÊN -->
+<section id="tab-nhanvien" class="panel">
+  <div class="grid2" id="staffCards"></div>
+  <div class="card"><h2>Lịch ca làm (cố định)</h2>
+    <p>Tất cả nhân viên: <strong>02:00 – 11:00</strong>, full ngày, không ngày nghỉ cố định.
+    Lan có mặt tại sạp chợ, Mai tại quầy nhà, Hùng đi lấy hàng/mổ từ 02:00, Đức pha lóc tại quầy.</p>
+  </div>
+  <div class="card"><h2>Bảng giá sản phẩm</h2>
+    <div class="tablewrap"><table id="priceTable"><thead><tr><th>Sản phẩm</th><th>Giá (đ/kg)</th></tr></thead><tbody></tbody></table></div>
+  </div>
+</section>
+
+<!-- CHẤM CÔNG & LƯƠNG -->
+<section id="tab-luong" class="panel">
+  <form id="attForm" class="card form">
+    <h2>Chấm công</h2>
+    <label>Ngày <input type="date" id="aDate" required></label>
+    <label>Nhân viên <select id="aStaff"></select></label>
+    <label>Giờ vào <input type="time" id="aIn" value="02:00" required></label>
+    <label>Giờ ra <input type="time" id="aOut" value="11:00" required></label>
+    <p class="hint">Đi muộn tính từ 02:00, phạt 5.000đ/phút. Vắng: để trống trong Sheet / xóa dòng trong app.</p>
+    <button type="submit" class="primary">+ Chấm công</button>
+  </form>
+  <div class="card"><h2>Bảng lương tháng hiện tại</h2>
+    <p class="hint">Lương = Ngày công × 200.000đ + phụ cấp + thưởng − phạt muộn − tiền ứng</p>
+    <div class="tablewrap"><table id="payTable"><thead><tr>
+      <th>Nhân viên</th><th>Ngày công</th><th>Phút muộn</th><th>Phạt</th><th>Lương thực nhận</th>
+    </tr></thead><tbody></tbody></table></div>
+  </div>
+  <div class="card"><h2>Chấm công gần đây</h2>
+    <div class="tablewrap"><table id="attTable"><thead><tr>
+      <th>Ngày</th><th>Nhân viên</th><th>Vào</th><th>Ra</th><th>Giờ làm</th><th>Muộn</th><th>Trạng thái</th>
+    </tr></thead><tbody></tbody></table></div>
+  </div>
+</section>
+
+<!-- BÁO CÁO -->
+<section id="tab-baocao" class="panel">
+  <div class="card form">
+    <h2>Báo cáo theo năm</h2>
+    <label>Chọn năm xem báo cáo
+      <select id="rYearSelect"></select></label>
+    <p class="hint">Đổi năm ở đây để xem doanh thu tháng / quý / năm, tiền mặt — chuyển khoản và chi phí của đúng năm đó. Dữ liệu các năm khác vẫn được giữ nguyên.</p>
+  </div>
+  <div class="kpis">
+    <div class="kpi"><span>Doanh thu tháng này</span><strong id="rMonth">0đ</strong></div>
+    <div class="kpi"><span>Doanh thu quý này</span><strong id="rQuarter">0đ</strong></div>
+    <div class="kpi"><span>Doanh thu năm đã chọn</span><strong id="rYear">0đ</strong></div>
+    <div class="kpi"><span>💵 Tiền mặt (năm chọn)</span><strong id="rCash">0đ</strong></div>
+    <div class="kpi"><span>🏦 Chuyển khoản (năm chọn)</span><strong id="rTransfer">0đ</strong></div>
+    <div class="kpi"><span>Chi phí nhập lợn (tháng)</span><strong id="rPigCost">0đ</strong></div>
+    <div class="kpi"><span>Chi lương (tháng)</span><strong id="rSalary">0đ</strong></div>
+  </div>
+  <div class="card actions">
+    <button id="btnCsvSales" class="primary">Xuất CSV Bán hàng (năm chọn)</button>
+    <button id="btnCsvAtt" class="primary">Xuất CSV Chấm công</button>
+    <button id="btnReset" class="danger">Xóa dữ liệu, nạp lại dữ liệu mẫu</button>
+  </div>
+  <div class="card"><h2>Doanh thu theo năm</h2><ul id="byYear" class="list"></ul></div>
+  <div class="card"><h2>Doanh thu theo tháng (năm đã chọn)</h2><ul id="byMonth" class="list"></ul></div>
+  <div class="card"><h2>Doanh thu theo quý (năm đã chọn)</h2><ul id="byQuarter" class="list"></ul></div>
+</section>
+
+<!-- THANH TOÁN QR -->
+<section id="tab-thanhtoan" class="panel">
+  <div class="card paycard big">
+    <div class="paycard-text">
+      <h2>💳 Khách tự chuyển khoản bằng VietQR</h2>
+      <p>Quầy nhận 2 hình thức: <strong>Tiền mặt</strong> và <strong>Chuyển khoản</strong>.</p>
+      <ol class="steps">
+        <li>Khách mở app ngân hàng, chọn quét QR.</li>
+        <li>Quét mã VietQR bên cạnh — thông tin tài khoản tự điền.</li>
+        <li>Khách nhập đúng số tiền của đơn và bấm chuyển.</li>
+        <li>Người bán ghi đơn trong mục Bán hàng, chọn hình thức <strong>Chuyển khoản</strong>.</li>
+      </ol>
+      <p><strong>Chủ tài khoản:</strong> PHUNG TAN TAI<br>
+      <strong>Số tài khoản:</strong> 0251009927007<br>
+      <strong>Ngân hàng:</strong> Ngân hàng TMCP Bảo Việt (BAOVIET Bank) · napas 247</p>
+      <button type="button" class="primary" id="btnPrintQr2">🖨️ In thẻ QR để dán tại quầy / sạp chợ</button>
+    </div>
+    <img class="qrimg" src="assets/ma-vietqr.png" alt="Mã VietQR — PHUNG TAN TAI, 0251009927007, Ngân hàng TMCP Bảo Việt">
+  </div>
+</section>
+
+<!-- DỮ LIỆU CÁC NĂM -->
+<section id="tab-dulieu" class="panel">
+  <div class="card">
+    <h2>🗂️ Cơ sở dữ liệu theo năm — dùng xuyên suốt nhiều năm</h2>
+    <p>Mọi đơn bán, phiếu nhập lợn và chấm công đều lưu kèm ngày tháng trong cùng một kho dữ liệu trên trình duyệt này. Sang năm mới, app tự nhận năm mới — dữ liệu năm cũ <strong>không bị xóa</strong>, xem lại bất cứ lúc nào bằng bộ lọc năm ở mục Báo cáo hoặc bảng dưới đây.</p>
+    <div class="tablewrap"><table id="yearTable"><thead><tr>
+      <th>Năm</th><th>Số đơn bán</th><th>Doanh thu</th><th>Tiền mặt</th><th>Chuyển khoản</th><th>Phiếu nhập lợn</th><th>Ngày chấm công</th><th></th>
+    </tr></thead><tbody></tbody></table></div>
+  </div>
+  <div class="card actions">
+    <label style="flex:1;min-width:180px">Năm cần sao lưu / xuất
+      <select id="backupYearSelect"></select></label>
+    <button id="btnBackupYear" class="primary">⬇️ Sao lưu JSON (năm chọn)</button>
+    <button id="btnBackupAll" class="primary">⬇️ Sao lưu JSON (toàn bộ các năm)</button>
+    <button id="btnCsvYear" class="primary">Xuất CSV Bán hàng (năm chọn)</button>
+  </div>
+  <div class="card">
+    <h2>Khôi phục / gộp dữ liệu từ file sao lưu</h2>
+    <p class="hint">Chọn file JSON đã sao lưu trước đó. Dữ liệu trong file được <strong>gộp thêm</strong> vào dữ liệu hiện tại (đơn trùng mã sẽ bị bỏ qua), không xóa dữ liệu đang có — dùng được khi chuyển máy hoặc khôi phục 1 năm cũ.</p>
+    <input type="file" id="restoreFile" accept=".json,application/json">
+  </div>
+</section>
+</main>
+
+<footer><small>Dữ liệu các năm lưu trên trình duyệt này (localStorage, kho thitlon_db_v2) · Hãy sao lưu JSON định kỳ ở mục “Dữ liệu các năm” · Đồng bộ tự động lên Google Sheet (xem HUONG-DAN-DONG-BO-TU-DONG.md) · Xuất CSV vẫn dùng được khi chưa nối Sheet · Ca làm 02:00–11:00 · Thanh toán: Tiền mặt / Chuyển khoản VietQR — PHUNG TAN TAI, 0251009927007, Ngân hàng TMCP Bảo Việt</small></footer>
+<!-- Thẻ QR để in dán tại quầy — chỉ hiện khi in -->
+<div id="printQr" class="print-only">
+  <h2>QUẦY THỊT LỢN TƯƠI</h2>
+  <p>Quét mã VietQR để chuyển khoản</p>
+  <img src="assets/ma-vietqr.png" alt="Mã VietQR">
+  <p><strong>PHUNG TAN TAI</strong><br>Số tài khoản: 0251009927007<br>Ngân hàng TMCP Bảo Việt</p>
+</div>
+<script src="js/data.js"></script>
+<script src="js/utils.js"></script>
+<script src="js/sync.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
